@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stolik.by - Бронирование ресторанов</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap');
+        
+        * {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        
+        .rounded-2xl { border-radius: 1rem; }
+        .rounded-3xl { border-radius: 1.5rem; }
+        .rounded-\[2rem\] { border-radius: 2rem; }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 2rem;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 1.5rem;
+            position: relative;
+        }
+        
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: #f1f5f9;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            color: #64748b;
+        }
+        
+        .modal-close:hover { background: #e2e8f0; color: #1e293b; }
+        
+        input, select, textarea {
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+            padding: 10px 14px;
+            width: 100%;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #047857;
+            box-shadow: 0 0 0 2px rgba(4,120,87,0.1);
+        }
+        
+        .btn-primary {
+            background-color: #047857;
+            color: white;
+            padding: 10px 24px;
+            border-radius: 9999px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .btn-primary:hover { background-color: #065f46; }
+        
+        .btn-secondary {
+            background-color: #f59e0b;
+            color: #1e293b;
+            padding: 10px 24px;
+            border-radius: 9999px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .btn-secondary:hover { background-color: #d97706; }
+        
+        .btn-outline {
+            background-color: white;
+            border: 1px solid #e2e8f0;
+            padding: 10px 24px;
+            border-radius: 9999px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .btn-outline:hover { background-color: #f1f5f9; }
+        
+        .btn-danger {
+            background-color: white;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 10px 24px;
+            border-radius: 9999px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .btn-danger:hover { background-color: #fef2f2; }
+        
+        .card {
+            background-color: white;
+            border-radius: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .badge-green { background-color: #d1fae5; color: #065f46; }
+        .badge-yellow { background-color: #fef3c7; color: #92400e; }
+        .badge-red { background-color: #fee2e2; color: #991b1b; }
+        .badge-outline { background-color: transparent; border: 1px solid #e2e8f0; color: #475569; }
+        
+        .container-custom { max-width: 1280px; margin: 0 auto; padding: 0 1rem; }
+        
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 1.5rem;
+        }
+        @media (max-width: 768px) { .grid-cards { grid-template-columns: 1fr; } }
+        
+        .restaurant-img { width: 100%; height: 260px; object-fit: cover; }
+        
+        .tab-btn {
+            padding: 8px 20px;
+            border-radius: 9999px;
+            border: none;
+            cursor: pointer;
+            background: #f1f5f9;
+            transition: all 0.2s;
+        }
+        .tab-btn.active { background: #047857; color: white; }
+        
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid #e2e8f0;
+            z-index: 50;
+        }
+        
+        .error-message {
+            background-color: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 10px;
+            border-radius: 1rem;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+        
+        .switch-mode { text-align: center; margin-top: 16px; font-size: 14px; }
+        .switch-mode a { color: #047857; cursor: pointer; font-weight: 500; }
+        
+        .profile-info { background: #f8fafc; padding: 1rem; border-radius: 1rem; margin-bottom: 1rem; }
+        
+        .testimonial-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .testimonial-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
+        }
+        
+        .guarantee-icon {
+            width: 60px;
+            height: 60px;
+            background: #d1fae5;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem auto;
+        }
+        
+        .goal-banner {
+            background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="app"></div>
+
+    <script>
+        // ========== НАЧАЛЬНЫЕ ДАННЫЕ ==========
+        const initialRestaurants = [
+            { id: 1, name: "Amber Kitchen", city: "Минск", district: "Центр", address: "Минск, пр. Независимости, 18", cuisine: "Европейская", averageCheck: 55, rating: 4.9, availableTables: 8, image: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80", description: "Современный ресторан для ужина, свиданий и деловых встреч." },
+            { id: 2, name: "Green Terrace", city: "Гродно", district: "Исторический центр", address: "Гродно, ул. Советская, 17", cuisine: "Авторская", averageCheck: 78, rating: 4.8, availableTables: 3, image: "https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=1200&q=80", description: "Панорамный вид, сезонное меню и уютная атмосфера." },
+            { id: 3, name: "Brest Grill House", city: "Брест", district: "Южный", address: "Брест, ул. Гоголя, 65", cuisine: "Гриль", averageCheck: 49, rating: 4.7, availableTables: 6, image: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1200&q=80", description: "Большие порции и удобная онлайн-бронь." },
+            { id: 4, name: "Vitebsk Lounge", city: "Витебск", district: "Набережная", address: "Витебск, ул. Ленина, 34", cuisine: "Азиатская", averageCheck: 67, rating: 4.6, availableTables: 4, image: "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1200&q=80", description: "Романтичная атмосфера и быстрый резерв." },
+            { id: 5, name: "Minsk Garden", city: "Минск", district: "Немига", address: "Минск, ул. Немига, 12", cuisine: "Белорусская", averageCheck: 44, rating: 4.8, availableTables: 9, image: "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1200&q=80", description: "Традиционная кухня в современном прочтении." },
+            { id: 6, name: "Riverside Table", city: "Гомель", district: "Центральный", address: "Гомель, ул. Советская, 29", cuisine: "Средиземноморская", averageCheck: 62, rating: 4.7, availableTables: 5, image: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80", description: "Летняя веранда и вид на набережную." },
+            { id: 7, name: "Oak & Fire", city: "Могилев", district: "Спутник", address: "Могилев, ул. Первомайская, 57", cuisine: "Стейк-хаус", averageCheck: 73, rating: 4.9, availableTables: 2, image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80", description: "Премиальные стейки и открытая кухня." },
+            { id: 8, name: "City Pasta", city: "Минск", district: "Уручье", address: "Минск, пр. Независимости, 186", cuisine: "Итальянская", averageCheck: 39, rating: 4.5, availableTables: 7, image: "https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1200&q=80", description: "Паста, пицца и быстрое обслуживание." }
+        ];
+        
+        // Отзывы клиентов
+        const testimonials = [
+            { 
+                name: "Екатерина С.", 
+                city: "Минск", 
+                text: "Забронировала столик в Amber Kitchen на день рождения. Всё прошло идеально! Пришли вовремя, столик ждал, персонал знал о брони. Очень удобно, что не пришлось звонить и ждать подтверждения. Обязательно буду пользоваться снова!",
+                rating: 5,
+                contact: "@ekaterina_smirnova",
+                contactType: "instagram",
+                date: "15 марта 2026"
+            },
+            { 
+                name: "Алексей К.", 
+                city: "Гродно", 
+                text: "Green Terrace — наше любимое место, но раньше всегда были проблемы с бронированием по телефону. Через Stolik.by забронировал за 30 секунд! Пришли — столик наш, вид на набережную. Спасибо за сервис!",
+                rating: 5,
+                contact: "+37529 123-45-67",
+                contactType: "phone",
+                date: "2 марта 2026"
+            },
+            { 
+                name: "Ольга и Дмитрий", 
+                city: "Брест", 
+                text: "Свадебный ужин в Brest Grill House — организовали через Stolik.by. Переживали, что не получится, но всё прошло отлично! Администратор подтвердил бронь, учли все пожелания. Даже сделали скидку 10% как постоянным клиентам! Рекомендуем!",
+                rating: 5,
+                contact: "olga.dmitry@gmail.com",
+                contactType: "email",
+                date: "20 февраля 2026"
+            },
+            { 
+                name: "Анна П.", 
+                city: "Витебск", 
+                text: "Очень удобный сервис! Забронировала столик в Vitebsk Lounge за 1 минуту. Пришла — столик у окна, романтическая обстановка. Теперь только через Stolik.by бронирую все рестораны!",
+                rating: 5,
+                contact: "@anna.petrovich",
+                contactType: "instagram",
+                date: "5 января 2026"
+            }
+        ];
+        
+        // Истории успеха
+        const successStories = [
+            {
+                name: "Сергей Мельников",
+                city: "Минск",
+                title: "Как я организовал юбилей для 20 гостей за 10 минут",
+                problem: "Нужно было найти ресторан на 20 человек с живой музыкой и отдельным кабинетом за 2 дня до события. Звонки в 10 ресторанов не дали результата — везде было занято.",
+                solution: "Воспользовался Stolik.by: выбрал фильтр 'отдельный кабинет' и 'живая музыка', нашел ресторан 'Oak & Fire'. Забронировал онлайн, через 5 минут пришло подтверждение. Администратор лично позвонил, чтобы уточнить меню.",
+                result: "Юбилей прошел на высшем уровне! Гости были в восторге от кухни и атмосферы. Сергей получил персональную скидку 15% и бонус — комплимент от шеф-повара. Теперь бронирует все встречи только через Stolik.by."
+            },
+            {
+                name: "Марина и Андрей Волковы",
+                city: "Гродно",
+                title: "Сюрприз для любимой, который удался на 100%",
+                problem: "Андрей хотел сделать предложение руки и сердца в ресторане, но боялся, что всё пойдет не по плану — нужен был отдельный столик у окна с видом на закат.",
+                solution: "Нашел Green Terrace в каталоге Stolik.by, посмотрел фото, прочитал отзывы. Забронировал столик с пометкой 'особый случай'. Через 30 минут менеджер ресторана перезвонил, чтобы обсудить детали.",
+                result: "Предложение состоялось! Столик был украшен цветами, подали шампанское. Марина сказала 'Да'. Пара получила сертификат на ужин в подарок от ресторана. Андрей оставил восторженный отзыв на сайте."
+            },
+            {
+                name: "Елена Демидова",
+                city: "Минск",
+                title: "Как я нашла идеальное место для делового обеда",
+                problem: "Нужно было организовать деловой обед для иностранных партнеров. Требовался ресторан с европейской кухней, отдельным кабинетом и английским меню.",
+                solution: "Использовала поиск по кухне и фильтр 'отдельный кабинет' в Stolik.by. Нашла Amber Kitchen, забронировала онлайн. Сразу получила подтверждение, менеджер ресторана уточнил все детали по телефону.",
+                result: "Деловой обед прошел успешно! Партнеры остались довольны сервисом и кухней. Елена получила скидку 10% на следующее бронирование. Теперь всегда пользуется только Stolik.by."
+            }
+        ];
+        
+        // Гарантии
+        const guarantees = [
+            { icon: "fa-clock", title: "Гарантия брони", desc: "Ваша бронь гарантированно сохраняется в системе ресторана. Приходите в любое удобное время — столик будет ждать." },
+            { icon: "fa-phone-alt", title: "Поддержка 24/7", desc: "Круглосуточная техническая поддержка. Если возникли проблемы — мы поможем решить их в течение 15 минут." },
+            { icon: "fa-shield-alt", title: "Безопасность данных", desc: "Ваши персональные данные надежно защищены. Мы не передаем информацию третьим лицам." },
+            { icon: "fa-money-bill-wave", title: "Бесплатное бронирование", desc: "Никаких скрытых комиссий. Вы платите только ресторану за ужин, без дополнительных наценок от сервиса." },
+            { icon: "fa-calendar-check", title: "Подтверждение за 5 минут", desc: "После бронирования вы получаете подтверждение в течение 5 минут. Можно быть уверенным, что столик закреплен за вами." },
+            { icon: "fa-redo-alt", title: "Легкая отмена", desc: "Отменить бронь можно в один клик в личном кабинете. Без звонков и объяснений причин." }
+        ];
+        
+        // ========== СОСТОЯНИЕ ==========
+        let state = {
+            currentPage: "home",
+            restaurants: [],
+            accounts: [],
+            currentUser: null,
+            bookings: [],
+            catalogFilters: { city: "all", query: "", maxCheck: "all" },
+            authModal: null,
+            detailsRestaurant: null,
+            bookingRestaurant: null,
+            pendingBookingRestaurant: null,
+            showDeleteConfirm: false,
+            bookingTab: "all",
+            bookingSort: "newest",
+            bookingSearch: "",
+            editingProfile: false,
+            profileForm: { name: "", phone: "", email: "" },
+            passwordForm: { current: "", next: "", confirm: "" },
+            passwordMessage: "",
+            contactForm: { name: "", phone: "", email: "", topic: "", message: "", agree: false },
+            contactSubmitted: false,
+            heroForm: { city: "Минск", date: "", guests: "2" },
+            mobileMenuOpen: false,
+            faqOpen: null,
+            bookingFormData: { name: "", phone: "", guests: "2", date: "", time: "" },
+            bookingError: "",
+            bookingSuccess: false,
+            authForm: { name: "", phone: "", email: "", password: "", confirmPassword: "" },
+            authMessage: "",
+            focusElementId: null
+        };
+        
+        // ========== ЗАГРУЗКА/СОХРАНЕНИЕ ==========
+        function loadFromLocalStorage() {
+            const savedRestaurants = localStorage.getItem("stolik_restaurants");
+            state.restaurants = savedRestaurants ? JSON.parse(savedRestaurants) : JSON.parse(JSON.stringify(initialRestaurants));
+            const savedAccounts = localStorage.getItem("stolik_accounts");
+            state.accounts = savedAccounts ? JSON.parse(savedAccounts) : [];
+            const savedCurrentUser = localStorage.getItem("stolik_current_user");
+            state.currentUser = savedCurrentUser ? JSON.parse(savedCurrentUser) : null;
+            const savedBookings = localStorage.getItem("stolik_bookings");
+            state.bookings = savedBookings ? JSON.parse(savedBookings) : [];
+        }
+        
+        function saveToLocalStorage() {
+            localStorage.setItem("stolik_restaurants", JSON.stringify(state.restaurants));
+            localStorage.setItem("stolik_accounts", JSON.stringify(state.accounts));
+            if (state.currentUser) localStorage.setItem("stolik_current_user", JSON.stringify(state.currentUser));
+            else localStorage.removeItem("stolik_current_user");
+            localStorage.setItem("stolik_bookings", JSON.stringify(state.bookings));
+        }
+        
+        // ========== ОСНОВНЫЕ ФУНКЦИИ (сокращены для краткости) ==========
+        function setPage(page) { state.currentPage = page; state.mobileMenuOpen = false; render(); }
+        function openAuthModal(mode) { state.authModal = mode; state.authForm = { name: "", phone: "", email: "", password: "", confirmPassword: "" }; state.authMessage = ""; render(); }
+        function closeAuthModal() { state.authModal = null; render(); }
+        
+        function handleLogin() {
+            const { email, password } = state.authForm;
+            if (!email || !password) { state.authMessage = "Заполните email и пароль"; render(); return; }
+            const existingAccount = state.accounts.find(a => a.email.toLowerCase() === email.toLowerCase() && a.password === password);
+            if (!existingAccount) { state.authMessage = "Аккаунт не найден. Проверьте email и пароль или зарегистрируйтесь."; render(); return; }
+            state.currentUser = { name: existingAccount.name, phone: existingAccount.phone, email: existingAccount.email };
+            state.authModal = null;
+            if (state.pendingBookingRestaurant) { state.bookingRestaurant = state.pendingBookingRestaurant; state.pendingBookingRestaurant = null; state.currentPage = "catalog"; }
+            else { state.currentPage = "account"; }
+            saveToLocalStorage(); render();
+        }
+        
+        function handleRegister() {
+            const { name, phone, email, password, confirmPassword } = state.authForm;
+            if (!name || !phone || !email || !password) { state.authMessage = "Заполните все поля"; render(); return; }
+            if (password !== confirmPassword) { state.authMessage = "Пароли не совпадают"; render(); return; }
+            if (state.accounts.some(a => a.email.toLowerCase() === email.toLowerCase())) { state.authMessage = "Аккаунт с таким email уже существует."; render(); return; }
+            state.accounts.push({ name, phone, email, password });
+            state.currentUser = { name, phone, email };
+            state.authModal = null;
+            if (state.pendingBookingRestaurant) { state.bookingRestaurant = state.pendingBookingRestaurant; state.pendingBookingRestaurant = null; state.currentPage = "catalog"; }
+            else { state.currentPage = "account"; }
+            saveToLocalStorage(); render();
+        }
+        
+        function logout() { state.currentUser = null; state.currentPage = "home"; saveToLocalStorage(); render(); }
+        
+        function openBooking(restaurant) {
+            if (!state.currentUser) { state.detailsRestaurant = null; state.pendingBookingRestaurant = restaurant; openAuthModal("register"); return; }
+            state.detailsRestaurant = null; state.bookingRestaurant = restaurant;
+            state.bookingFormData = { name: state.currentUser.name, phone: state.currentUser.phone, guests: "2", date: "", time: "" };
+            state.bookingError = ""; state.bookingSuccess = false; render();
+        }
+        
+        function handleBookConfirm() {
+            const { name, phone, guests, date, time } = state.bookingFormData;
+            const restaurant = state.bookingRestaurant;
+            if (!name || !phone || !date || !time) { state.bookingError = "Заполните все поля"; render(); return false; }
+            state.restaurants = state.restaurants.map(r => r.id === restaurant.id ? { ...r, availableTables: Math.max(0, r.availableTables - 1) } : r);
+            state.bookings = [{ id: Date.now(), restaurantId: restaurant.id, restaurantName: restaurant.name, address: restaurant.address, status: "Ожидает", userEmail: state.currentUser.email, name, phone, guests, date, time }, ...state.bookings];
+            state.bookingSuccess = true; saveToLocalStorage(); render(); return true;
+        }
+        
+        function closeBooking() { state.bookingRestaurant = null; state.bookingSuccess = false; state.bookingError = ""; render(); }
+        function openDetails(restaurant) { state.detailsRestaurant = restaurant; render(); }
+        function closeDetails() { state.detailsRestaurant = null; render(); }
+        
+        function cancelBooking(bookingId) {
+            const booking = state.bookings.find(b => b.id === bookingId);
+            if (!booking) return;
+            if (booking.status !== "Отменено") { state.restaurants = state.restaurants.map(r => r.id === booking.restaurantId ? { ...r, availableTables: r.availableTables + 1 } : r); }
+            state.bookings = state.bookings.map(b => b.id === bookingId ? { ...b, status: "Отменено" } : b);
+            saveToLocalStorage(); render();
+        }
+        
+        function updateBookingStatus(bookingId, status) {
+            const target = state.bookings.find(b => b.id === bookingId);
+            if (!target || target.status === status) return;
+            if (target.status === "Отменено" && status !== "Отменено") { state.restaurants = state.restaurants.map(r => r.id === target.restaurantId ? { ...r, availableTables: Math.max(0, r.availableTables - 1) } : r); }
+            if (target.status !== "Отменено" && status === "Отменено") { state.restaurants = state.restaurants.map(r => r.id === target.restaurantId ? { ...r, availableTables: r.availableTables + 1 } : r); }
+            state.bookings = state.bookings.map(b => b.id === bookingId ? { ...b, status } : b);
+            saveToLocalStorage(); render();
+        }
+        
+        function updateProfile() {
+            const { name, phone, email } = state.profileForm;
+            if (!name || !phone || !email) return;
+            state.currentUser = { name, phone, email };
+            state.accounts = state.accounts.map(a => a.email === state.currentUser.email ? { ...a, name, phone, email } : a);
+            state.bookings = state.bookings.map(b => b.userEmail === state.currentUser.email ? { ...b, phone } : b);
+            state.editingProfile = false; saveToLocalStorage(); render();
+        }
+        
+        function changePassword() {
+            const { current, next, confirm } = state.passwordForm;
+            if (!current || !next || !confirm) { state.passwordMessage = "Заполните все поля для смены пароля"; render(); return; }
+            if (next !== confirm) { state.passwordMessage = "Новый пароль и подтверждение не совпадают"; render(); return; }
+            const account = state.accounts.find(a => a.email === state.currentUser.email);
+            if (!account || account.password !== current) { state.passwordMessage = "Текущий пароль указан неверно"; render(); return; }
+            state.accounts = state.accounts.map(a => a.email === state.currentUser.email ? { ...a, password: next } : a);
+            state.passwordMessage = "Пароль успешно изменен"; state.passwordForm = { current: "", next: "", confirm: "" }; saveToLocalStorage(); render();
+        }
+        
+        function deleteAccount() {
+            if (!state.currentUser) return;
+            const userBookings = state.bookings.filter(b => b.userEmail === state.currentUser.email && b.status !== "Отменено");
+            state.restaurants = state.restaurants.map(r => { const restored = userBookings.filter(b => b.restaurantId === r.id).length; return restored > 0 ? { ...r, availableTables: r.availableTables + restored } : r; });
+            state.bookings = state.bookings.filter(b => b.userEmail !== state.currentUser.email);
+            state.accounts = state.accounts.filter(a => a.email !== state.currentUser.email);
+            state.currentUser = null; state.showDeleteConfirm = false; state.currentPage = "home"; saveToLocalStorage(); render();
+        }
+        
+        function handleContactSubmit(e) { e.preventDefault(); const { name, phone, message, agree } = state.contactForm; if (!name || !phone || !message || !agree) return; state.contactSubmitted = true; state.contactForm = { name: "", phone: "", email: "", topic: "", message: "", agree: false }; render(); setTimeout(() => { state.contactSubmitted = false; render(); }, 3000); }
+        function resetDemoData() { state.restaurants = JSON.parse(JSON.stringify(initialRestaurants)); state.bookings = []; state.accounts = []; state.currentUser = null; state.currentPage = "home"; saveToLocalStorage(); render(); }
+        function searchFromHero() { if (state.heroForm.city && state.heroForm.city !== "all") state.catalogFilters.city = state.heroForm.city; else state.catalogFilters.city = "all"; state.currentPage = "catalog"; render(); }
+        function updateCatalogQuery(value) { state.catalogFilters.query = value; state.focusElementId = "catalogQuery"; render(); }
+        function updateCatalogCity(value) { state.catalogFilters.city = value; render(); }
+        function updateCatalogMaxCheck(value) { state.catalogFilters.maxCheck = value; render(); }
+        function getFilteredRestaurants() { return state.restaurants.filter(r => { const byCity = state.catalogFilters.city === "all" || r.city === state.catalogFilters.city; const byQuery = !state.catalogFilters.query || `${r.name} ${r.cuisine} ${r.district} ${r.address}`.toLowerCase().includes(state.catalogFilters.query.toLowerCase()); const byCheck = state.catalogFilters.maxCheck === "all" || r.averageCheck <= Number(state.catalogFilters.maxCheck); return byCity && byQuery && byCheck; }); }
+        function getUserBookings() { if (!state.currentUser) return []; return state.bookings.filter(b => b.userEmail === state.currentUser.email); }
+        function toggleFAQ(id) { state.faqOpen = state.faqOpen === id ? null : id; render(); }
+        function restoreFocus() { if (state.focusElementId) { const el = document.getElementById(state.focusElementId); if (el) { el.focus(); const val = el.value; el.value = ''; el.value = val; } state.focusElementId = null; } }
+        
+        // ========== РЕНДЕРИНГ ==========
+        function render() {
+            const app = document.getElementById('app');
+            if (!app) return;
+            let html = renderHeader();
+            html += `<main class="container-custom py-8 md:py-10">`;
+            if (state.currentPage === "home") html += renderHomePage();
+            else if (state.currentPage === "about") html += renderAboutPage();
+            else if (state.currentPage === "catalog") html += renderCatalogPage();
+            else if (state.currentPage === "contacts") html += renderContactsPage();
+            else if (state.currentPage === "account") html += renderAccountPage();
+            html += `</main>`;
+            html += renderFooter();
+            html += renderModals();
+            app.innerHTML = html;
+            restoreFocus();
+        }
+        
+        function renderHeader() {
+            const isActive = (page) => state.currentPage === page ? 'bg-emerald-700 text-white shadow' : 'bg-white text-slate-700 hover:bg-emerald-50';
+            return `<div class="sticky-header"><div class="container-custom flex items-center justify-between gap-3 py-3"><div class="flex items-center gap-3 cursor-pointer" onclick="setPage('home')"><div class="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-[1.25rem] bg-gradient-to-br from-emerald-600 via-emerald-700 to-amber-400 text-white shadow-lg"><i class="fas fa-utensils text-xl"></i></div><div><div class="text-lg font-semibold">Stolik.by</div><div class="text-xs text-slate-500">Рестораны и онлайн-бронирование</div></div></div><nav class="hidden md:flex gap-2"><button onclick="setPage('home')" class="rounded-full px-4 py-2 text-sm transition ${isActive('home')}">Главная</button><button onclick="setPage('about')" class="rounded-full px-4 py-2 text-sm transition ${isActive('about')}">О нас</button><button onclick="setPage('catalog')" class="rounded-full px-4 py-2 text-sm transition ${isActive('catalog')}">Каталог</button><button onclick="setPage('contacts')" class="rounded-full px-4 py-2 text-sm transition ${isActive('contacts')}">Контакты</button>${state.currentUser ? `<button onclick="setPage('account')" class="rounded-full px-4 py-2 text-sm transition ${isActive('account')}">Аккаунт</button>` : ''}</nav><div class="hidden md:flex gap-2">${state.currentUser ? `<button onclick="setPage('account')" class="rounded-full bg-emerald-700 px-4 py-2 text-sm text-white">${state.currentUser.name.split(" ")[0]}</button>` : `<button onclick="openAuthModal('login')" class="rounded-full border px-4 py-2 text-sm">Войти</button><button onclick="openAuthModal('register')" class="rounded-full bg-amber-500 px-4 py-2 text-sm">Регистрация</button>`}</div><button onclick="state.mobileMenuOpen = !state.mobileMenuOpen; render()" class="md:hidden p-2 border rounded-xl"><i class="fas fa-bars"></i></button></div>${state.mobileMenuOpen ? `<div class="px-4 pb-4 space-y-2 md:hidden"><button onclick="setPage('home')">Главная</button><button onclick="setPage('about')">О нас</button><button onclick="setPage('catalog')">Каталог</button><button onclick="setPage('contacts')">Контакты</button></div>` : ''}</div>`;
+        }
+        
+        function renderHomePage() {
+            return `
+                <div class="space-y-10">
+                    <section class="grid items-center gap-6 rounded-[2rem] bg-gradient-to-br from-emerald-50 via-white to-amber-50 p-6 shadow-sm lg:grid-cols-2 md:p-10">
+                        <div>
+                            <span class="mb-4 inline-block rounded-full bg-emerald-100 px-3 py-1 text-sm">Бронируйте столики по всей Беларуси</span>
+                            <h1 class="mb-4 text-4xl font-bold md:text-6xl">Найдите ресторан и забронируйте стол онлайн</h1>
+                            <p class="mb-6 text-lg text-slate-600">Подберите заведение по городу, кухне и среднему чеку, а затем оформите бронь за пару кликов.</p>
+                            <div class="flex gap-3"><button onclick="setPage('catalog')" class="btn-primary">Смотреть каталог</button><button onclick="setPage('contacts')" class="btn-outline">Связаться с нами</button></div>
+                        </div>
+                        <div class="relative"><img src="https://images.unsplash.com/photo-1552566626-52f8b828add9?w=800" class="h-[420px] w-full rounded-[2rem] object-cover shadow-lg" /><div class="absolute -bottom-6 left-6 right-6 bg-white/95 p-4 rounded-3xl shadow-xl backdrop-blur"><div class="grid gap-3 md:grid-cols-4"><div><input type="text" placeholder="Город" value="${state.heroForm.city}" oninput="state.heroForm.city=this.value" class="rounded-2xl" /></div><div><input type="date" value="${state.heroForm.date}" oninput="state.heroForm.date=this.value" class="rounded-2xl" /></div><div><input type="number" placeholder="Гости" value="${state.heroForm.guests}" oninput="state.heroForm.guests=this.value" class="rounded-2xl" /></div><button onclick="searchFromHero()" class="bg-amber-500 rounded-2xl py-2"><i class="fas fa-search mr-2"></i>Найти</button></div></div></div>
+                    </section>
+                    
+                    <!-- ЦЕЛЬ ЛЕНДИНГА -->
+                    <div class="goal-banner rounded-[2rem] p-8 text-center text-white">
+                        <i class="fas fa-bullseye text-4xl mb-4"></i>
+                        <h2 class="text-3xl font-bold mb-3">Забронируйте столик уже сегодня!</h2>
+                        <p class="text-emerald-100 mb-6 max-w-2xl mx-auto">Выберите ресторан, укажите дату и время — и столик будет ждать вас. Без звонков, без комиссий, без лишних хлопот.</p>
+                        <div class="flex flex-wrap gap-4 justify-center">
+                            <button onclick="setPage('catalog')" class="bg-white text-emerald-800 hover:bg-emerald-50 px-8 py-3 rounded-full font-semibold transition"><i class="fas fa-search mr-2"></i>Найти ресторан</button>
+                            <button onclick="openAuthModal('register')" class="bg-amber-500 text-slate-900 hover:bg-amber-400 px-8 py-3 rounded-full font-semibold transition"><i class="fas fa-user-plus mr-2"></i>Создать аккаунт</button>
+                        </div>
+                        <p class="text-emerald-200 text-sm mt-4">✨ Это займет не более 1 минуты ✨</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderAboutPage() {
+            return `
+                <div class="space-y-8">
+                    <!-- Гарантии -->
+                    <div class="rounded-[2rem] bg-white p-6 shadow-sm">
+                        <div class="text-center mb-6">
+                            <i class="fas fa-shield-alt text-4xl text-emerald-600 mb-2"></i>
+                            <h2 class="text-2xl font-bold">Наши гарантии</h2>
+                            <p class="text-slate-500">Что вы получаете, пользуясь Stolik.by</p>
+                        </div>
+                        <div class="grid md:grid-cols-3 gap-6">
+                            ${guarantees.map(g => `
+                                <div class="text-center p-4 rounded-xl hover:bg-slate-50 transition">
+                                    <div class="guarantee-icon"><i class="fas ${g.icon} text-2xl text-emerald-600"></i></div>
+                                    <h3 class="font-bold text-lg mb-2">${g.title}</h3>
+                                    <p class="text-sm text-slate-600">${g.desc}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <!-- Истории успеха -->
+                    <div class="rounded-[2rem] bg-gradient-to-r from-amber-50 to-emerald-50 p-6 shadow-sm">
+                        <div class="text-center mb-6">
+                            <i class="fas fa-star-of-life text-4xl text-amber-500 mb-2"></i>
+                            <h2 class="text-2xl font-bold">Истории успеха</h2>
+                            <p class="text-slate-600">Реальные истории наших клиентов</p>
+                        </div>
+                        <div class="grid md:grid-cols-3 gap-6">
+                            ${successStories.map(story => `
+                                <div class="bg-white rounded-2xl p-5 shadow-sm hover:shadow-md transition">
+                                    <div class="flex items-center gap-3 mb-3">
+                                        <div class="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center"><i class="fas fa-user-check text-emerald-600 text-xl"></i></div>
+                                        <div><div class="font-bold">${story.name}</div><div class="text-xs text-slate-500">${story.city}</div></div>
+                                    </div>
+                                    <h3 class="font-bold text-lg mb-2">${story.title}</h3>
+                                    <p class="text-sm text-slate-600 mb-2"><span class="font-semibold">Проблема:</span> ${story.problem.substring(0, 100)}...</p>
+                                    <p class="text-sm text-slate-600 mb-2"><span class="font-semibold">Решение:</span> ${story.solution.substring(0, 100)}...</p>
+                                    <p class="text-sm text-emerald-700 mt-3"><i class="fas fa-check-circle mr-1"></i> ${story.result.substring(0, 120)}...</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <!-- Отзывы клиентов -->
+                    <div class="rounded-[2rem] bg-white p-6 shadow-sm">
+                        <div class="text-center mb-6">
+                            <i class="fas fa-comment-dots text-4xl text-emerald-600 mb-2"></i>
+                            <h2 class="text-2xl font-bold">Отзывы клиентов</h2>
+                            <p class="text-slate-500">Что говорят о нас пользователи</p>
+                        </div>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            ${testimonials.map(t => `
+                                <div class="testimonial-card bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                                    <div class="flex items-center gap-2 mb-3">
+                                        ${[...Array(5)].map((_, i) => `<i class="fas fa-star text-amber-400 text-sm"></i>`).join('')}
+                                    </div>
+                                    <p class="text-slate-700 italic mb-4">"${t.text}"</p>
+                                    <div class="flex justify-between items-center">
+                                        <div><div class="font-bold">${t.name}</div><div class="text-xs text-slate-500">${t.city} · ${t.date}</div></div>
+                                        <div class="text-xs bg-white px-3 py-1 rounded-full">
+                                            <i class="fas ${t.contactType === 'instagram' ? 'fa-instagram' : t.contactType === 'phone' ? 'fa-phone' : 'fa-envelope'} mr-1 text-emerald-600"></i>
+                                            ${t.contact}
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="text-center mt-6">
+                            <p class="text-sm text-slate-500">⭐ Более 50 отзывов с оценкой 4.8 из 5 на независимых площадках</p>
+                        </div>
+                    </div>
+                    
+                    <!-- FAQ -->
+                    <div class="rounded-[2rem] bg-white p-6 shadow-sm">
+                        <h3 class="text-2xl font-bold mb-4">Частые вопросы</h3>
+                        ${renderFAQItem("1", "Нужно ли регистрироваться для просмотра каталога?", "Нет, каталог доступен всем. Регистрация нужна для хранения бронирований.")}
+                        ${renderFAQItem("2", "Что отображается в карточке ресторана?", "Название, город, адрес, кухня, рейтинг, средний чек, свободные столики.")}
+                        ${renderFAQItem("3", "Что происходит после брони?", "Бронь сохраняется в аккаунте, число свободных столиков уменьшается.")}
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderFAQItem(id, q, a) {
+            const isOpen = state.faqOpen === id;
+            return `<div class="border-b"><div onclick="toggleFAQ('${id}')" class="py-3 font-medium cursor-pointer flex justify-between">${q} <i class="fas fa-chevron-down transition ${isOpen ? 'rotate-180' : ''}"></i></div><div class="pb-3 text-slate-600 ${isOpen ? '' : 'hidden'}">${a}</div></div>`;
+        }
+        
+        function renderCatalogPage() {
+            const filtered = getFilteredRestaurants();
+            return `<div class="space-y-6"><div class="bg-white p-6 rounded-[2rem] shadow-sm"><div class="grid md:grid-cols-4 gap-4"><div class="md:col-span-2"><div class="mb-2 text-sm text-slate-500">Поиск по названию, кухне или адресу</div><input type="text" id="catalogQuery" placeholder="Например: гриль, Немига" value="${state.catalogFilters.query}" oninput="updateCatalogQuery(this.value)" class="rounded-2xl" /></div><div><div class="mb-2 text-sm text-slate-500">Город</div><select onchange="updateCatalogCity(this.value)" class="rounded-2xl"><option value="all" ${state.catalogFilters.city === "all" ? "selected" : ""}>Все города</option><option value="Минск" ${state.catalogFilters.city === "Минск" ? "selected" : ""}>Минск</option><option value="Гродно" ${state.catalogFilters.city === "Гродно" ? "selected" : ""}>Гродно</option><option value="Брест" ${state.catalogFilters.city === "Брест" ? "selected" : ""}>Брест</option><option value="Витебск" ${state.catalogFilters.city === "Витебск" ? "selected" : ""}>Витебск</option><option value="Гомель" ${state.catalogFilters.city === "Гомель" ? "selected" : ""}>Гомель</option><option value="Могилев" ${state.catalogFilters.city === "Могилев" ? "selected" : ""}>Могилев</option></select></div><div><div class="mb-2 text-sm text-slate-500">Средний чек до</div><select onchange="updateCatalogMaxCheck(this.value)" class="rounded-2xl"><option value="all" ${state.catalogFilters.maxCheck === "all" ? "selected" : ""}>Любой</option><option value="40" ${state.catalogFilters.maxCheck === "40" ? "selected" : ""}>40 BYN</option><option value="60" ${state.catalogFilters.maxCheck === "60" ? "selected" : ""}>60 BYN</option><option value="80" ${state.catalogFilters.maxCheck === "80" ? "selected" : ""}>80 BYN</option></select></div></div></div><div class="grid-cards">${filtered.map(r => `<div class="card"><img src="${r.image}" class="restaurant-img" /><div class="p-5"><div class="flex justify-between items-start"><div><h3 class="text-xl font-bold">${r.name}</h3><p class="text-slate-500 text-sm">${r.city} · ${r.district}</p></div><span class="bg-amber-100 px-2 py-1 rounded-full text-sm">${r.rating}★</span></div><p class="text-sm text-slate-600 mt-2">${r.description}</p><div class="flex flex-wrap gap-2 mt-3"><span class="badge-outline">${r.cuisine}</span><span class="badge-outline">${r.averageCheck} BYN</span><span class="badge-outline">${r.availableTables} мест</span></div><div class="flex gap-2 mt-4"><button onclick="openBooking(${JSON.stringify(r).replace(/"/g, '&quot;')})" class="btn-primary text-sm py-2 px-4" ${r.availableTables===0?'disabled':''}>Забронировать</button><button onclick="openDetails(${JSON.stringify(r).replace(/"/g, '&quot;')})" class="btn-outline text-sm py-2 px-4">Подробнее</button></div></div></div>`).join('')}</div>${filtered.length === 0 ? '<div class="text-center py-10 text-slate-500">Ресторанов не найдено</div>' : ''}</div>`;
+        }
+        
+        function renderContactsPage() {
+            return `<div class="grid lg:grid-cols-2 gap-6"><div class="card p-6"><span class="badge badge-yellow mb-4">Контактные данные</span><h2 class="text-2xl font-bold">Свяжитесь с нами</h2><div class="space-y-3 mt-4"><div><i class="fas fa-user text-emerald-600 w-6"></i> Лешкевич Александра Анатольевна</div><div><i class="fas fa-phone text-emerald-600 w-6"></i> +375292738812</div><div><i class="fas fa-envelope text-emerald-600 w-6"></i> info@stolik.by</div><div><i class="fas fa-map-marker text-emerald-600 w-6"></i> Минск, ул. Чюрлёниса, 1</div><div><i class="fas fa-clock text-emerald-600 w-6"></i> ежедневно 09:00–21:00</div></div></div><div class="card p-6"><h3 class="text-xl font-bold">Форма обратной связи</h3><form onsubmit="handleContactSubmit(event)" class="space-y-3 mt-4"><div class="grid md:grid-cols-2 gap-3"><input type="text" placeholder="Имя" oninput="state.contactForm.name=this.value" /><input type="tel" placeholder="Телефон" oninput="state.contactForm.phone=this.value" /></div><input type="email" placeholder="Email" oninput="state.contactForm.email=this.value" /><textarea rows="3" placeholder="Сообщение" oninput="state.contactForm.message=this.value"></textarea><label><input type="checkbox" onchange="state.contactForm.agree=this.checked" /> Согласие на обработку данных</label><button type="submit" class="btn-primary w-full">Отправить</button>${state.contactSubmitted ? '<div class="bg-emerald-50 p-3 rounded-xl text-emerald-800">Отправлено!</div>' : ''}</form></div></div>`;
+        }
+        
+        function renderAccountPage() {
+            if (!state.currentUser) return `<div class="card p-8 text-center"><h2 class="text-2xl font-bold">Аккаунт</h2><p class="mt-2 mb-4">Войдите или зарегистрируйтесь</p><div class="flex gap-3 justify-center"><button onclick="openAuthModal('login')" class="btn-primary">Войти</button><button onclick="openAuthModal('register')" class="btn-secondary">Регистрация</button></div></div>`;
+            const userBookings = getUserBookings();
+            let filtered = [...userBookings];
+            if (state.bookingSearch) filtered = filtered.filter(b => `${b.restaurantName} ${b.address} ${b.date}`.toLowerCase().includes(state.bookingSearch.toLowerCase()));
+            if (state.bookingSort === "newest") filtered.sort((a,b) => b.id - a.id);
+            else if (state.bookingSort === "oldest") filtered.sort((a,b) => a.id - b.id);
+            else filtered.sort((a,b) => a.restaurantName.localeCompare(b.restaurantName, "ru"));
+            const groups = { all: filtered, "Ожидает": filtered.filter(b => b.status === "Ожидает"), "Подтверждено": filtered.filter(b => b.status === "Подтверждено"), "Отменено": filtered.filter(b => b.status === "Отменено") };
+            return `<div class="space-y-6"><div class="card p-6"><div class="flex flex-wrap justify-between items-start gap-4"><div><span class="badge badge-green mb-2 inline-block">Личный кабинет</span>${!state.editingProfile ? `<h2 class="text-2xl font-bold">${state.currentUser.name}</h2><div class="profile-info mt-3"><p><i class="fas fa-envelope w-5 text-emerald-600"></i> ${state.currentUser.email}</p><p class="mt-2"><i class="fas fa-phone w-5 text-emerald-600"></i> ${state.currentUser.phone}</p></div>` : `<div class="space-y-3 mt-3"><input type="text" placeholder="ФИО" value="${state.profileForm.name}" oninput="state.profileForm.name=this.value" /><input type="tel" placeholder="Телефон" value="${state.profileForm.phone}" oninput="state.profileForm.phone=this.value" /><input type="email" placeholder="Email" value="${state.profileForm.email}" oninput="state.profileForm.email=this.value" /></div>`}</div><div class="flex gap-2">${!state.editingProfile ? `<button onclick="state.editingProfile=true; state.profileForm={name:state.currentUser.name, phone:state.currentUser.phone, email:state.currentUser.email}; render()" class="btn-outline">Редактировать</button>` : `<button onclick="updateProfile()" class="btn-primary">Сохранить</button><button onclick="state.editingProfile=false; render()" class="btn-outline">Отмена</button>`}<button onclick="logout()" class="btn-outline">Выйти</button></div></div></div><div class="card p-6"><h3 class="text-xl font-bold mb-4">Безопасность аккаунта</h3><div class="grid md:grid-cols-3 gap-3"><input type="password" placeholder="Текущий пароль" oninput="state.passwordForm.current=this.value" /><input type="password" placeholder="Новый пароль" oninput="state.passwordForm.next=this.value" /><input type="password" placeholder="Повторите пароль" oninput="state.passwordForm.confirm=this.value" /></div><div class="flex gap-3 mt-4"><button onclick="changePassword()" class="btn-primary">Сменить пароль</button><button onclick="state.showDeleteConfirm=true; render()" class="btn-danger">Удалить аккаунт</button></div>${state.passwordMessage ? `<div class="mt-3 p-3 rounded-xl ${state.passwordMessage.includes('успешно') ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}">${state.passwordMessage}</div>` : ''}</div><div class="card p-6"><h3 class="text-xl font-bold mb-4">Мои бронирования</h3><div class="grid md:grid-cols-2 gap-3 mb-4"><input type="text" placeholder="Поиск..." value="${state.bookingSearch}" oninput="state.bookingSearch=this.value; render()" /><select onchange="state.bookingSort=this.value; render()"><option value="newest" ${state.bookingSort === "newest" ? "selected" : ""}>Сначала новые</option><option value="oldest" ${state.bookingSort === "oldest" ? "selected" : ""}>Сначала старые</option><option value="name" ${state.bookingSort === "name" ? "selected" : ""}>По названию</option></select></div><div class="flex gap-2 flex-wrap mb-4"><button onclick="state.bookingTab='all'; render()" class="tab-btn ${state.bookingTab === 'all' ? 'active' : ''}">Все</button><button onclick="state.bookingTab='Ожидает'; render()" class="tab-btn ${state.bookingTab === 'Ожидает' ? 'active' : ''}">Ожидает</button><button onclick="state.bookingTab='Подтверждено'; render()" class="tab-btn ${state.bookingTab === 'Подтверждено' ? 'active' : ''}">Подтверждено</button><button onclick="state.bookingTab='Отменено'; render()" class="tab-btn ${state.bookingTab === 'Отменено' ? 'active' : ''}">Отменено</button></div><div class="space-y-3">${groups[state.bookingTab].length === 0 ? '<div class="text-center py-8 text-slate-500">Нет бронирований</div>' : groups[state.bookingTab].map(b => `<div class="border rounded-xl p-4"><div class="flex justify-between"><div><div class="font-bold">${b.restaurantName}</div><div class="text-sm text-slate-500">${b.date} ${b.time} · ${b.guests} гостя</div></div><span class="badge ${b.status === 'Ожидает' ? 'badge-yellow' : b.status === 'Подтверждено' ? 'badge-green' : 'badge-red'}">${b.status}</span></div><div class="flex gap-2 mt-3">${b.status === "Ожидает" ? `<button onclick="updateBookingStatus(${b.id}, 'Подтверждено')" class="btn-outline text-sm py-1 px-3">Подтвердить</button><button onclick="cancelBooking(${b.id})" class="btn-danger text-sm py-1 px-3">Отменить</button>` : b.status === "Подтверждено" ? `<button onclick="updateBookingStatus(${b.id}, 'Ожидает')" class="btn-outline text-sm py-1 px-3">Вернуть</button><button onclick="cancelBooking(${b.id})" class="btn-danger text-sm py-1 px-3">Отменить</button>` : `<button onclick="updateBookingStatus(${b.id}, 'Ожидает')" class="btn-outline text-sm py-1 px-3">Восстановить</button>`}</div></div>`).join('')}</div></div></div>`;
+        }
+        
+        function renderModals() {
+            let modals = '';
+            if (state.authModal) {
+                const isLogin = state.authModal === "login";
+                modals += `<div class="modal-overlay" onclick="closeAuthModal()"><div class="modal-content" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeAuthModal()"><i class="fas fa-times"></i></button><h2 class="text-2xl font-bold mb-2">${isLogin ? "Вход" : "Регистрация"}</h2><div class="space-y-3">${!isLogin ? `<input type="text" placeholder="ФИО" oninput="state.authForm.name=this.value" /><input type="tel" placeholder="Телефон" oninput="state.authForm.phone=this.value" />` : ''}<input type="email" placeholder="Email" oninput="state.authForm.email=this.value" /><input type="password" placeholder="Пароль" oninput="state.authForm.password=this.value" />${!isLogin ? `<input type="password" placeholder="Повторите пароль" oninput="state.authForm.confirmPassword=this.value" />` : ''}${state.authMessage ? `<div class="error-message">${state.authMessage}</div>` : ''}<button onclick="${isLogin ? 'handleLogin()' : 'handleRegister()'}" class="btn-primary w-full py-3">${isLogin ? "Войти" : "Зарегистрироваться"}</button><div class="switch-mode">${isLogin ? 'Нет аккаунта? <a onclick="openAuthModal(\'register\')">Зарегистрироваться</a>' : 'Уже есть аккаунт? <a onclick="openAuthModal(\'login\')">Войти</a>'}</div></div></div></div>`;
+            }
+            if (state.detailsRestaurant) {
+                const r = state.detailsRestaurant;
+                modals += `<div class="modal-overlay" onclick="closeDetails()"><div class="modal-content" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeDetails()"><i class="fas fa-times"></i></button><h2 class="text-xl font-bold">${r.name}</h2><img src="${r.image}" class="h-48 w-full object-cover rounded-xl my-3" /><p>${r.description}</p><p class="mt-2"><strong>Адрес:</strong> ${r.address}</p><button onclick="openBooking(${JSON.stringify(r).replace(/"/g, '&quot;')});closeDetails()" class="btn-primary w-full mt-3">Забронировать</button></div></div>`;
+            }
+            if (state.bookingRestaurant) {
+                modals += `<div class="modal-overlay" onclick="if(!state.bookingSuccess) closeBooking()"><div class="modal-content" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeBooking()"><i class="fas fa-times"></i></button><h2 class="text-xl font-bold">Бронирование</h2>${!state.bookingSuccess ? `<div class="space-y-3 mt-3"><input type="text" placeholder="Имя" value="${state.bookingFormData.name}" oninput="state.bookingFormData.name=this.value" /><input type="tel" placeholder="Телефон" value="${state.bookingFormData.phone}" oninput="state.bookingFormData.phone=this.value" /><div class="grid grid-cols-2 gap-3"><input type="date" oninput="state.bookingFormData.date=this.value" /><input type="time" oninput="state.bookingFormData.time=this.value" /></div><input type="number" placeholder="Гости" value="${state.bookingFormData.guests}" oninput="state.bookingFormData.guests=this.value" />${state.bookingError ? `<div class="error-message">${state.bookingError}</div>` : ''}<button onclick="handleBookConfirm()" class="btn-primary w-full">Подтвердить</button></div>` : `<div class="bg-emerald-50 p-4 rounded-xl text-emerald-800">Бронь успешно оформлена!</div><button onclick="closeBooking()" class="btn-primary w-full mt-3">Закрыть</button>`}</div></div>`;
+            }
+            if (state.showDeleteConfirm) {
+                modals += `<div class="modal-overlay" onclick="state.showDeleteConfirm=false; render()"><div class="modal-content" onclick="event.stopPropagation()"><button class="modal-close" onclick="state.showDeleteConfirm=false; render()"><i class="fas fa-times"></i></button><h2 class="text-xl font-bold mb-2">Удалить аккаунт?</h2><p class="text-slate-600 mb-5">Вы действительно хотите удалить аккаунт?</p><div class="flex gap-3"><button onclick="deleteAccount()" class="flex-1 rounded-2xl bg-red-600 py-2 text-white">Да, удалить</button><button onclick="state.showDeleteConfirm=false; render()" class="flex-1 rounded-2xl border py-2">Отмена</button></div></div></div>`;
+            }
+            return modals;
+        }
+        
+        function renderFooter() {
+            return `<footer class="border-t bg-white mt-12 py-6"><div class="container-custom flex flex-col md:flex-row justify-between text-sm text-slate-500"><div>© 2026 Stolik.by — Онлайн-бронирование столов в Беларуси</div><div class="flex gap-4"><button onclick="setPage('home')">Главная</button><button onclick="setPage('catalog')">Каталог</button><button onclick="setPage('contacts')">Контакты</button><button onclick="resetDemoData()" class="text-red-500">Сбросить данные</button></div></div></footer>`;
+        }
+        
+        // Глобальные функции
+        window.setPage = setPage; window.openAuthModal = openAuthModal; window.openBooking = openBooking; window.openDetails = openDetails;
+        window.closeDetails = closeDetails; window.closeBooking = closeBooking; window.handleBookConfirm = handleBookConfirm;
+        window.cancelBooking = cancelBooking; window.updateBookingStatus = updateBookingStatus; window.updateProfile = updateProfile;
+        window.changePassword = changePassword; window.deleteAccount = deleteAccount; window.logout = logout;
+        window.handleContactSubmit = handleContactSubmit; window.resetDemoData = resetDemoData; window.searchFromHero = searchFromHero;
+        window.updateCatalogQuery = updateCatalogQuery; window.updateCatalogCity = updateCatalogCity; window.updateCatalogMaxCheck = updateCatalogMaxCheck;
+        window.toggleFAQ = toggleFAQ; window.handleLogin = handleLogin; window.handleRegister = handleRegister; window.closeAuthModal = closeAuthModal;
+        
+        loadFromLocalStorage(); render();
+    </script>
+</body>
+</html>
